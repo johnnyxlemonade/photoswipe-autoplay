@@ -1,0 +1,139 @@
+/**
+ * PhotoSwipe Autoplay plugin v0.1.0
+ * https://github.com/johnnyxlemonade/photoswipe-autoplay
+ *
+ * By https://lemonadeframework.cz
+ */
+
+.pswp__button--autoplay {
+  --pswp-autoplay-countdown-color: #ffffff;
+  --pswp-autoplay-countdown-track: rgb(255 255 255 / 25%);
+  position: relative;
+}
+
+.pswp__button--autoplay .pswp__autoplay-pause {
+  display: none;
+}
+
+.pswp__button--autoplay .pswp__autoplay-ring-track,
+.pswp__button--autoplay .pswp__autoplay-ring-value {
+  display: none;
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.pswp__button--autoplay .pswp__autoplay-ring-track {
+  stroke: var(--pswp-autoplay-countdown-track);
+}
+
+.pswp__button--autoplay .pswp__autoplay-ring-value {
+  stroke: var(--pswp-autoplay-countdown-color);
+  stroke-dasharray: 81.68;
+  stroke-dashoffset: 81.68;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.pswp__button--autoplay[aria-pressed="true"] .pswp__autoplay-play {
+  display: none;
+}
+
+.pswp__button--autoplay[aria-pressed="true"] .pswp__autoplay-pause {
+  display: block;
+}
+
+.pswp__button--autoplay-countdown.is-counting .pswp__autoplay-ring-track,
+.pswp__button--autoplay-countdown.is-counting .pswp__autoplay-ring-value {
+  display: block;
+}
+
+.pswp__button--autoplay-countdown.is-counting .pswp__autoplay-ring-value {
+  animation: pswp-autoplay-ring var(--pswp-autoplay-duration) linear forwards;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pswp__button--autoplay-countdown.is-counting[aria-pressed="true"] .pswp__autoplay-pause {
+    display: none;
+  }
+
+  .pswp__button--autoplay-countdown.is-counting[aria-pressed="true"]::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: grid;
+    color: var(--pswp-autoplay-countdown-color);
+    content: attr(data-autoplay-countdown);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .pswp__button--autoplay-countdown.is-counting[aria-pressed="true"]:is(:hover, :focus-visible)::after {
+    display: none;
+  }
+
+  .pswp__button--autoplay-countdown.is-counting[aria-pressed="true"]:is(:hover, :focus-visible) .pswp__autoplay-pause {
+    display: block;
+  }
+}
+
+.pswp__autoplay-progress {
+  --pswp-autoplay-progress-color: #ffffff;
+  --pswp-autoplay-progress-track: rgb(255 255 255 / 20%);
+  --pswp-autoplay-progress-height: 0.1875rem;
+  --pswp-autoplay-duration: 5000ms;
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--pswp-autoplay-progress-height);
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--pswp-autoplay-progress-track);
+  opacity: 0;
+}
+
+.pswp__autoplay-progress::after {
+  position: absolute;
+  inset: 0;
+  background: var(--pswp-autoplay-progress-color);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.pswp__autoplay-progress.is-running {
+  opacity: 1;
+}
+
+.pswp__autoplay-progress.is-running::after {
+  animation: pswp-autoplay-progress var(--pswp-autoplay-duration) linear forwards;
+}
+
+@keyframes pswp-autoplay-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pswp-autoplay-ring {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pswp__autoplay-progress {
+    display: none;
+  }
+
+  .pswp__button--autoplay-countdown.is-counting .pswp__autoplay-ring-value {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Accessible autoplay controls for PhotoSwipe v5 galleries.">
+  <title>PhotoSwipe Autoplay plugin</title>
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-brand" href="#top">PhotoSwipe Autoplay</a>
+    <nav class="site-navigation" aria-label="Project links">
+      <a href="https://github.com/johnnyxlemonade/photoswipe-autoplay">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://photoswipe.com/">PhotoSwipe <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">Plugin for PhotoSwipe v5</p>
+      <h1 id="page-title">Accessible autoplay for every gallery</h1>
+      <p class="hero__summary">
+        A small dependency-free plugin that adds native play and pause controls while keeping every PhotoSwipe instance isolated.
+      </p>
+      <div class="hero__actions">
+        <a class="button button--primary" href="https://github.com/johnnyxlemonade/photoswipe-autoplay">View on GitHub</a>
+        <a class="button" href="https://photoswipe.com/">PhotoSwipe documentation</a>
+      </div>
+      <pre class="install-command"><code>npm install @johnnyxlemonade/photoswipe-autoplay photoswipe</code></pre>
+    </section>
+
+    <section class="example" aria-labelledby="manual-title">
+      <div class="example__heading">
+        <div>
+          <p class="example__number">Example 01</p>
+          <h2 id="manual-title">Manual autoplay with looping</h2>
+        </div>
+        <p>Four photos · 5 second interval · starts from the toolbar</p>
+      </div>
+      <div
+        id="manual-gallery"
+        class="gallery"
+        data-gallery
+        data-autoplay-interval="5000"
+        aria-label="Manual looping gallery"
+      >
+        <a href="https://picsum.photos/id/1015/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img src="https://picsum.photos/id/1015/640/400" width="640" height="400" alt="Mountain valley reflected in a lake">
+        </a>
+        <a href="https://picsum.photos/id/1025/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img src="https://picsum.photos/id/1025/640/400" width="640" height="400" alt="Dog wrapped in a blanket">
+        </a>
+        <a href="https://picsum.photos/id/1039/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img src="https://picsum.photos/id/1039/640/400" width="640" height="400" alt="Waterfall in a green landscape">
+        </a>
+        <a href="https://picsum.photos/id/1043/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img src="https://picsum.photos/id/1043/640/400" width="640" height="400" alt="Rocky landscape beneath an open sky">
+        </a>
+      </div>
+      <details class="example-code" open>
+        <summary>Initialization code</summary>
+        <pre><code>import PhotoSwipeLightbox from "photoswipe/lightbox";
+import PhotoSwipeAutoplay from "@johnnyxlemonade/photoswipe-autoplay";
+import "photoswipe/style.css";
+import "@johnnyxlemonade/photoswipe-autoplay/photoswipe-autoplay.css";
+
+const lightbox = new PhotoSwipeLightbox({
+  gallery: "#manual-gallery",
+  children: "a",
+  pswpModule: () =&gt; import("photoswipe"),
+});
+
+const autoplay = new PhotoSwipeAutoplay(lightbox, {
+  interval: 5000,
+  loop: true,
+});
+
+lightbox.init();</code></pre>
+      </details>
+    </section>
+
+    <section class="example" aria-labelledby="automatic-title">
+      <div class="example__heading">
+        <div>
+          <p class="example__number">Example 02</p>
+          <h2 id="automatic-title">Automatic start</h2>
+        </div>
+        <p>Three photos · 5 second interval · starts when opened</p>
+      </div>
+      <div
+        id="automatic-gallery"
+        class="gallery gallery--compact"
+        data-gallery
+        data-autoplay-interval="5000"
+        data-autoplay-start="true"
+        aria-label="Automatically playing gallery"
+      >
+        <a href="https://picsum.photos/id/1003/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1003/640/400" width="640" height="400" alt="Deer standing in an open landscape">
+        </a>
+        <a href="https://picsum.photos/id/1011/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1011/640/400" width="640" height="400" alt="Person resting beside a lake">
+        </a>
+        <a href="https://picsum.photos/id/1016/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1016/640/400" width="640" height="400" alt="Mountain ridge above a forest">
+        </a>
+      </div>
+      <details class="example-code" open>
+        <summary>Initialization code</summary>
+        <pre><code>import PhotoSwipeLightbox from "photoswipe/lightbox";
+import PhotoSwipeAutoplay from "@johnnyxlemonade/photoswipe-autoplay";
+import "photoswipe/style.css";
+import "@johnnyxlemonade/photoswipe-autoplay/photoswipe-autoplay.css";
+
+const lightbox = new PhotoSwipeLightbox({
+  gallery: "#automatic-gallery",
+  children: "a",
+  pswpModule: () =&gt; import("photoswipe"),
+});
+
+const autoplay = new PhotoSwipeAutoplay(lightbox, {
+  interval: 5000,
+  autoStart: true,
+});
+
+lightbox.init();</code></pre>
+      </details>
+    </section>
+
+    <section class="example" aria-labelledby="finite-title">
+      <div class="example__heading">
+        <div>
+          <p class="example__number">Example 03</p>
+          <h2 id="finite-title">Localized autoplay labels without looping</h2>
+        </div>
+        <p>Three photos · Czech play and pause labels · rewinds to the first photo</p>
+      </div>
+      <div
+        id="localized-gallery"
+        class="gallery gallery--compact"
+        data-gallery
+        data-autoplay-interval="5000"
+        data-autoplay-loop="false"
+        data-autoplay-end-action="rewind"
+        data-autoplay-play-title="Spustit automatické procházení fotografií"
+        data-autoplay-pause-title="Pozastavit automatické procházení fotografií"
+        aria-label="Non-looping gallery"
+      >
+        <a href="https://picsum.photos/id/1020/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1020/640/400" width="640" height="400" alt="Bear standing near a forest edge">
+        </a>
+        <a href="https://picsum.photos/id/1024/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1024/640/400" width="640" height="400" alt="Bird resting on a branch">
+        </a>
+        <a href="https://picsum.photos/id/1027/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1027/640/400" width="640" height="400" alt="Person walking through a natural landscape">
+        </a>
+      </div>
+      <details class="example-code" open>
+        <summary>Initialization code</summary>
+        <pre><code>import PhotoSwipeLightbox from "photoswipe/lightbox";
+import PhotoSwipeAutoplay from "@johnnyxlemonade/photoswipe-autoplay";
+import "photoswipe/style.css";
+import "@johnnyxlemonade/photoswipe-autoplay/photoswipe-autoplay.css";
+
+const lightbox = new PhotoSwipeLightbox({
+  gallery: "#localized-gallery",
+  children: "a",
+  pswpModule: () =&gt; import("photoswipe"),
+});
+
+const autoplay = new PhotoSwipeAutoplay(lightbox, {
+  interval: 5000,
+  loop: false,
+  endAction: "rewind",
+  playTitle: "Spustit automatické procházení fotografií",
+  pauseTitle: "Pozastavit automatické procházení fotografií",
+});
+
+lightbox.init();</code></pre>
+      </details>
+    </section>
+
+    <section class="example" aria-labelledby="close-title">
+      <div class="example__heading">
+        <div>
+          <p class="example__number">Example 04</p>
+          <h2 id="close-title">Automatic autoplay and close</h2>
+        </div>
+        <p>Three photos · countdown becomes pause on hover · closes after the final interval</p>
+      </div>
+      <div
+        id="close-gallery"
+        class="gallery gallery--compact"
+        data-gallery
+        data-autoplay-interval="5000"
+        data-autoplay-start="true"
+        data-autoplay-loop="false"
+        data-autoplay-end-action="close"
+        data-autoplay-progress-bar="false"
+        data-autoplay-countdown="true"
+        aria-label="Gallery that closes after autoplay"
+      >
+        <a href="https://picsum.photos/id/1035/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1035/640/400" width="640" height="400" alt="Water flowing over rocks">
+        </a>
+        <a href="https://picsum.photos/id/1036/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1036/640/400" width="640" height="400" alt="Snowy mountain ridge">
+        </a>
+        <a href="https://picsum.photos/id/1040/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+          <img loading="lazy" src="https://picsum.photos/id/1040/640/400" width="640" height="400" alt="Old stone building in the countryside">
+        </a>
+      </div>
+      <details class="example-code" open>
+        <summary>Initialization code</summary>
+        <pre><code>import PhotoSwipeLightbox from "photoswipe/lightbox";
+import PhotoSwipeAutoplay from "@johnnyxlemonade/photoswipe-autoplay";
+import "photoswipe/style.css";
+import "@johnnyxlemonade/photoswipe-autoplay/photoswipe-autoplay.css";
+
+const lightbox = new PhotoSwipeLightbox({
+  gallery: "#close-gallery",
+  children: "a",
+  pswpModule: () =&gt; import("photoswipe"),
+});
+
+const autoplay = new PhotoSwipeAutoplay(lightbox, {
+  interval: 5000,
+  autoStart: true,
+  loop: false,
+  endAction: "close",
+  progressBar: false,
+  countdown: true,
+});
+
+lightbox.init();</code></pre>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>PhotoSwipe Autoplay is released under the MIT License.</p>
+    <div>
+      <a href="https://github.com/johnnyxlemonade/photoswipe-autoplay">Source code</a>
+      <a href="https://photoswipe.com/">Built for PhotoSwipe</a>
+    </div>
+  </footer>
+</body>
+</html>

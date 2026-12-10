@@ -1,0 +1,73 @@
+{
+  "name": "@johnnyxlemonade/photoswipe-autoplay",
+  "version": "0.1.0",
+  "description": "Accessible autoplay controls for PhotoSwipe v5 galleries.",
+  "type": "module",
+  "main": "./photoswipe-autoplay.esm.js",
+  "module": "./photoswipe-autoplay.esm.js",
+  "types": "./photoswipe-autoplay.d.ts",
+  "style": "./photoswipe-autoplay.css",
+  "unpkg": "./dist/photoswipe-autoplay.umd.min.js",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./photoswipe-autoplay.d.ts",
+      "import": "./photoswipe-autoplay.esm.js",
+      "default": "./photoswipe-autoplay.esm.js"
+    },
+    "./photoswipe-autoplay.css": "./photoswipe-autoplay.css"
+  },
+  "files": [
+    "dist/",
+    "LICENSE",
+    "README.md",
+    "photoswipe-autoplay.css",
+    "photoswipe-autoplay.d.ts",
+    "photoswipe-autoplay.esm.js"
+  ],
+  "scripts": {
+    "build": "rollup --config rollup.config.js",
+    "build:demo": "vite build demo --config vite.config.js",
+    "check": "npm run test && npm run test:types && npm run build && npm run build:demo",
+    "check:coverage": "npm run test:coverage && npm run test:types && npm run build && npm run build:demo",
+    "dev": "vite demo --config vite.config.js",
+    "prepublishOnly": "npm run check",
+    "test": "node --test test/photoswipe-autoplay.test.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=photoswipe-autoplay.esm.js --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100 test/photoswipe-autoplay.test.js",
+    "test:types": "tsc --project tsconfig.json"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "peerDependencies": {
+    "photoswipe": ">=5.3.0 <6"
+  },
+  "devDependencies": {
+    "@rollup/plugin-terser": "^1.1.0",
+    "photoswipe": "5.4.4",
+    "rollup": "^4.53.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2"
+  },
+  "keywords": [
+    "autoplay",
+    "gallery",
+    "photoswipe",
+    "slideshow"
+  ],
+  "author": "Honza Mudrak <honzamudrak@gmail.com>",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://github.com/johnnyxlemonade/photoswipe-autoplay#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/johnnyxlemonade/photoswipe-autoplay.git"
+  },
+  "bugs": {
+    "url": "https://github.com/johnnyxlemonade/photoswipe-autoplay/issues"
+  }
+}
