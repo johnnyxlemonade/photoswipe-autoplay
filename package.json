@@ -1,6 +1,6 @@
 {
   "name": "@johnnyxlemonade/photoswipe-autoplay",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Accessible autoplay controls for PhotoSwipe v5 galleries.",
   "type": "module",
   "main": "./photoswipe-autoplay.esm.js",
