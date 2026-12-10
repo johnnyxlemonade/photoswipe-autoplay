@@ -108,25 +108,15 @@ autoplay.on("start", (autoplay) => {
 ## Development
 
 ```bash
-  npm install
-  npm run dev
-  npm test
-  npm run build
-  npm run build:demo
+npm install
+npm run dev
 ```
 
-From the shared DDEV project, the demo can be started at `https://development-js.ddev.site:5173`:
+Before submitting changes, run the complete test and build check:
 
 ```bash
-cd /home/honza/ddev/development-js
-ddev start
-ddev autoplay
+npm run check
 ```
-
-The package build produces minified ESM and UMD files in `dist/`. The demo build
-produces a static GitHub Pages site in `demo-dist/` with the repository base path
-`/photoswipe-autoplay/`. The package source itself is already a native ES module
-and can be consumed without a build step.
 
 ## License
 
