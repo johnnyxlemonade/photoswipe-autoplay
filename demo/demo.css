@@ -1,5 +1,5 @@
 /**
- * PhotoSwipe Autoplay plugin v0.1.2
+ * PhotoSwipe Autoplay plugin v0.1.3
  * https://github.com/johnnyxlemonade/photoswipe-autoplay
  *
  * By https://lemonadeframework.cz
@@ -225,6 +225,19 @@ h2 {
 
 .gallery a.is-loading img {
   opacity: 0;
+}
+
+.gallery__interval {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  color: #ffffff;
+  background: rgb(0 0 0 / 75%);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 @keyframes thumbnail-skeleton {

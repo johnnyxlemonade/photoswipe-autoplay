@@ -1,5 +1,5 @@
 /**
- * PhotoSwipe Autoplay plugin v0.1.2
+ * PhotoSwipe Autoplay plugin v0.1.3
  * https://github.com/johnnyxlemonade/photoswipe-autoplay
  *
  * By https://lemonadeframework.cz
@@ -158,8 +158,17 @@ class FakePhotoSwipe extends EventEmitter {
     super();
     this.itemCount = itemCount;
     this.currIndex = 0;
+    this.slides = Array.from({ length: itemCount }, (_, index) => ({
+      data: {}, index, currZoomLevel: 1, zoomLevels: { initial: 1 },
+    }));
+    this.currSlide = this.slides[0];
     this.closed = false;
     this.isDestroying = false;
+    this.opener = { isOpen: true };
+    this.panRunning = false;
+    this.scrollShifted = false;
+    this.animations = { isPanRunning: () => this.panRunning };
+    this.mainScroll = { isShifted: () => this.scrollShifted };
     this.registeredElement = undefined;
     this.registeredElements = new Map();
     this.ui = {
@@ -189,6 +198,7 @@ class FakePhotoSwipe extends EventEmitter {
    */
   goTo(index) {
     this.currIndex = index;
+    this.currSlide = this.slides[index];
     this.emit("change");
   }
 
@@ -253,10 +263,27 @@ export function openPhotoSwipe(lightbox, itemCount = 3) {
  */
 export function installDocument(context) {
   const originalDocument = globalThis.document;
+  const originalRequestFrame = globalThis.requestAnimationFrame;
+  const originalCancelFrame = globalThis.cancelAnimationFrame;
+  const frames = new Map();
+  let frameId = 0;
+  globalThis.requestAnimationFrame = (callback) => {
+    frames.set(++frameId, callback);
+    return frameId;
+  };
+  globalThis.cancelAnimationFrame = (id) => frames.delete(id);
   const fakeDocument = new FakeDocument();
+  fakeDocument.frame = () => {
+    const pending = [...frames.values()];
+    frames.clear();
+    pending.forEach((callback) => callback());
+  };
+  fakeDocument.frameCount = () => frames.size;
   globalThis.document = fakeDocument;
   context.after(() => {
     globalThis.document = originalDocument;
+    globalThis.requestAnimationFrame = originalRequestFrame;
+    globalThis.cancelAnimationFrame = originalCancelFrame;
   });
 
   return fakeDocument;

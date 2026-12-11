@@ -1,6 +1,6 @@
 {
   "name": "@johnnyxlemonade/photoswipe-autoplay",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Accessible autoplay controls for PhotoSwipe v5 galleries.",
   "type": "module",
   "main": "./photoswipe-autoplay.esm.js",
@@ -62,7 +62,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "homepage": "https://github.com/johnnyxlemonade/photoswipe-autoplay#readme",
+  "homepage": "https://johnnyxlemonade.github.io/photoswipe-autoplay/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/johnnyxlemonade/photoswipe-autoplay.git"

@@ -1,13 +1,15 @@
-import type PhotoSwipe from "photoswipe";
+import type PhotoSwipe, { SlideData } from "photoswipe";
 import type PhotoSwipeLightbox from "photoswipe/lightbox";
 
 export interface PhotoSwipeAutoplayOptions {
   interval?: number;
+  getInterval?: (itemData: SlideData, index: number) => number | undefined;
   autoStart?: boolean;
   loop?: boolean;
   endAction?: "stop" | "rewind" | "close";
   progressBar?: boolean;
   countdown?: boolean;
+  pauseOnInteraction?: boolean;
   buttonOrder?: number;
   playTitle?: string;
   pauseTitle?: string;
@@ -20,7 +22,8 @@ export default class PhotoSwipeAutoplay {
   constructor(lightbox: PhotoSwipeLightbox, options?: PhotoSwipeAutoplayOptions);
 
   readonly lightbox: PhotoSwipeLightbox;
-  readonly options: Required<PhotoSwipeAutoplayOptions>;
+  readonly options: Required<Omit<PhotoSwipeAutoplayOptions, "getInterval">>
+    & Pick<PhotoSwipeAutoplayOptions, "getInterval">;
   pswp?: PhotoSwipe;
 
   start(): void;

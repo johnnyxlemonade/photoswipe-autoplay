@@ -1,5 +1,5 @@
 /**
- * PhotoSwipe Autoplay plugin v0.1.2
+ * PhotoSwipe Autoplay plugin v0.1.3
  * https://github.com/johnnyxlemonade/photoswipe-autoplay
  *
  * By https://lemonadeframework.cz
@@ -69,8 +69,18 @@ function initializeGallery(gallery) {
     pswpModule: () => import("photoswipe"),
   });
 
+  // This demo maps its own HTML attribute to custom PhotoSwipe item metadata.
+  lightbox.addFilter("domItemData", (itemData, _element, linkEl) => {
+    const slideInterval = Number(linkEl?.dataset.pswpAutoplayInterval);
+    if (Number.isFinite(slideInterval) && slideInterval > 0) {
+      itemData.autoplayInterval = slideInterval;
+    }
+    return itemData;
+  });
+
   new PhotoSwipeAutoplay(lightbox, {
     interval,
+    getInterval: (itemData) => itemData.autoplayInterval,
     autoStart: booleanOption(gallery.dataset.autoplayStart, false),
     loop: booleanOption(gallery.dataset.autoplayLoop, true),
     endAction: gallery.dataset.autoplayEndAction ?? "stop",

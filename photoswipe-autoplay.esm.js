@@ -1,21 +1,24 @@
 /**
- * PhotoSwipe Autoplay plugin v0.1.2
+ * PhotoSwipe Autoplay plugin v0.1.3
  * https://github.com/johnnyxlemonade/photoswipe-autoplay
  *
  * By https://lemonadeframework.cz
  */
 
 /** @typedef {import("photoswipe").default} PhotoSwipe */
+/** @typedef {import("photoswipe").SlideData} SlideData */
 /** @typedef {import("photoswipe/lightbox").default} PhotoSwipeLightbox */
 
 /**
  * @typedef {Object} PhotoSwipeAutoplayOptions
  * @property {number} [interval]
+ * @property {(itemData: SlideData, index: number) => number|undefined} [getInterval]
  * @property {boolean} [autoStart]
  * @property {boolean} [loop]
  * @property {"stop"|"rewind"|"close"} [endAction]
  * @property {boolean} [progressBar]
  * @property {boolean} [countdown]
+ * @property {boolean} [pauseOnInteraction]
  * @property {number} [buttonOrder]
  * @property {string} [playTitle]
  * @property {string} [pauseTitle]
@@ -24,7 +27,7 @@
 /** @typedef {"start"|"stop"} PhotoSwipeAutoplayEventName */
 /** @typedef {(autoplay: PhotoSwipeAutoplay) => void} PhotoSwipeAutoplayEventListener */
 
-/** @type {Required<PhotoSwipeAutoplayOptions>} */
+/** @type {Required<Omit<PhotoSwipeAutoplayOptions, "getInterval">>} */
 const defaultOptions = {
   interval: 5000,
   autoStart: false,
@@ -32,6 +35,7 @@ const defaultOptions = {
   endAction: "stop",
   progressBar: true,
   countdown: false,
+  pauseOnInteraction: true,
   buttonOrder: 15,
   playTitle: "Start autoplay",
   pauseTitle: "Pause autoplay",
@@ -61,6 +65,10 @@ class PhotoSwipeAutoplay {
     this.timer = /** @type {ReturnType<typeof globalThis.setTimeout>|undefined} */ (undefined);
     this.countdownTimer = /** @type {ReturnType<typeof globalThis.setTimeout>|undefined} */ (undefined);
     this.countdownSeconds = 0;
+    this.activePointerCount = 0;
+    /** @type {Set<string>} */
+    this.suspendReasons = new Set();
+    this.settleFrame = /** @type {number|undefined} */ (undefined);
     this.playing = false;
     /** @type {Record<PhotoSwipeAutoplayEventName, Set<PhotoSwipeAutoplayEventListener>>} */
     this.eventListeners = {
@@ -74,6 +82,10 @@ class PhotoSwipeAutoplay {
     this.handlePhotoSwipeChange = this.scheduleNext.bind(this);
     this.handlePhotoSwipeClose = this.stop.bind(this);
     this.handlePhotoSwipeDestroy = this.destroyPhotoSwipeState.bind(this);
+    this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.handlePointerUp = this.handlePointerUp.bind(this);
+    this.handleMotionUpdate = this.handleMotionUpdate.bind(this);
+    this.reconcileScheduling = this.reconcileScheduling.bind(this);
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
 
     this.validateOptions();
@@ -182,6 +194,9 @@ class PhotoSwipeAutoplay {
     this.pswp = photoSwipe;
     this.button = element;
     element.hidden = photoSwipe.getNumItems() <= 1;
+    if (element.hidden) {
+      element.classList.add("pswp__hidden");
+    }
     if (this.options.countdown) {
       element.classList.add("pswp__button--autoplay-countdown");
       element.style.setProperty("--pswp-autoplay-duration", `${this.options.interval}ms`);
@@ -192,6 +207,14 @@ class PhotoSwipeAutoplay {
     photoSwipe.on("change", this.handlePhotoSwipeChange);
     photoSwipe.on("close", this.handlePhotoSwipeClose);
     photoSwipe.on("destroy", this.handlePhotoSwipeDestroy);
+    photoSwipe.on("openingAnimationEnd", this.reconcileScheduling);
+    if (this.options.pauseOnInteraction) {
+      photoSwipe.on("pointerDown", this.handlePointerDown);
+      photoSwipe.on("pointerUp", this.handlePointerUp);
+      photoSwipe.on("beforeZoomTo", this.handleMotionUpdate);
+      photoSwipe.on("zoomPanUpdate", this.handleMotionUpdate);
+      photoSwipe.on("moveMainScroll", this.handleMotionUpdate);
+    }
 
     if (this.options.autoStart) {
       this.start();
@@ -204,13 +227,7 @@ class PhotoSwipeAutoplay {
    * @returns {void}
    */
   handleVisibilityChange() {
-    if (typeof document !== "undefined" && document.hidden) {
-      this.clearTimers();
-      this.resetIndicators();
-      return;
-    }
-
-    this.scheduleNext();
+    this.reconcileScheduling();
   }
 
   /**
@@ -228,6 +245,68 @@ class PhotoSwipeAutoplay {
   }
 
   /**
+   * Suspends autoplay while one or more pointers interact with PhotoSwipe
+   *
+   * @param {{ originalEvent: PointerEvent|TouchEvent|MouseEvent }} event
+   * @returns {void}
+   */
+  handlePointerDown(event) {
+    this.activePointerCount = this.getActivePointerCount(event.originalEvent, true);
+    this.reconcileScheduling();
+  }
+
+  /**
+   * Waits for PhotoSwipe to finish processing the release and any resulting motion
+   *
+   * @param {{ originalEvent: PointerEvent|TouchEvent|MouseEvent }} event
+   * @returns {void}
+   */
+  handlePointerUp(event) {
+    this.activePointerCount = this.getActivePointerCount(event.originalEvent, false);
+    if (this.activePointerCount === 0) {
+      this.handleMotionUpdate();
+    }
+  }
+
+  /**
+   * Events may fire before PhotoSwipe starts or removes an animation.
+   * Keep a suspension until the next frame can inspect the completed event turn.
+   *
+   * @returns {void}
+   */
+  handleMotionUpdate() {
+    this.suspendReasons.add("settling");
+    this.reconcileScheduling();
+  }
+
+  /**
+   * Reports whether the current slide is enlarged above its initial zoom level
+   *
+   * @returns {boolean}
+   */
+  isCurrentSlideZoomed() {
+    const slide = this.pswp?.currSlide;
+    return slide !== undefined && slide.currZoomLevel > slide.zoomLevels.initial;
+  }
+
+  /**
+   * Returns the number of pointers that remain active after a pointer event
+   *
+   * @param {PointerEvent|TouchEvent|MouseEvent} event
+   * @param {boolean} isPointerDown
+   * @returns {number}
+   */
+  getActivePointerCount(event, isPointerDown) {
+    if ("touches" in event) {
+      return event.touches.length;
+    }
+
+    return isPointerDown
+      ? this.activePointerCount + 1
+      : Math.max(0, this.activePointerCount - 1);
+  }
+
+  /**
    * Removes listeners and state owned by the current PhotoSwipe instance
    *
    * @returns {void}
@@ -238,6 +317,12 @@ class PhotoSwipeAutoplay {
       photoSwipe.off("change", this.handlePhotoSwipeChange);
       photoSwipe.off("close", this.handlePhotoSwipeClose);
       photoSwipe.off("destroy", this.handlePhotoSwipeDestroy);
+      photoSwipe.off("pointerDown", this.handlePointerDown);
+      photoSwipe.off("pointerUp", this.handlePointerUp);
+      photoSwipe.off("beforeZoomTo", this.handleMotionUpdate);
+      photoSwipe.off("zoomPanUpdate", this.handleMotionUpdate);
+      photoSwipe.off("moveMainScroll", this.handleMotionUpdate);
+      photoSwipe.off("openingAnimationEnd", this.reconcileScheduling);
     }
 
     this.clearTimers();
@@ -245,7 +330,10 @@ class PhotoSwipeAutoplay {
       document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     }
 
+    this.cancelSettleFrame();
+    this.suspendReasons.clear();
     this.visibilityListenerAttached = false;
+    this.activePointerCount = 0;
     this.playing = false;
     this.button = undefined;
     this.progressElement = undefined;
@@ -280,6 +368,7 @@ class PhotoSwipeAutoplay {
   stop() {
     const wasPlaying = this.playing;
     this.playing = false;
+    this.cancelSettleFrame();
     this.clearTimers();
     this.resetIndicators();
     this.updateButton();
@@ -303,7 +392,7 @@ class PhotoSwipeAutoplay {
   }
 
   /**
-   * Reports whether autoplay is currently running
+   * Reports whether autoplay is enabled, including temporary suspension
    *
    * @returns {boolean}
    */
@@ -368,27 +457,30 @@ class PhotoSwipeAutoplay {
   }
 
   /**
-   * Restarts all enabled progress indicators
+   * Restarts all enabled progress indicators using the scheduled interval
    *
+   * @param {number} interval
    * @returns {void}
    */
-  startIndicators() {
-    this.startProgressBar();
+  startIndicators(interval) {
+    this.startProgressBar(interval);
     if (this.options.countdown) {
-      this.startCountdown();
+      this.startCountdown(interval);
     }
   }
 
   /**
    * Restarts the bottom progress bar
    *
+   * @param {number} interval
    * @returns {void}
    */
-  startProgressBar() {
+  startProgressBar(interval) {
     if (this.progressElement === undefined) {
       return;
     }
 
+    this.progressElement.style.setProperty("--pswp-autoplay-duration", `${interval}ms`);
     void this.progressElement.offsetWidth;
     this.progressElement.classList.add("is-running");
   }
@@ -396,17 +488,19 @@ class PhotoSwipeAutoplay {
   /**
    * Starts the visual countdown in the autoplay button
    *
+   * @param {number} interval
    * @returns {void}
    */
-  startCountdown() {
+  startCountdown(interval) {
     const button = /** @type {HTMLElement} */ (this.button);
-    this.countdownSeconds = Math.ceil(this.options.interval / 1000);
+    button.style.setProperty("--pswp-autoplay-duration", `${interval}ms`);
+    this.countdownSeconds = Math.ceil(interval / 1000);
     this.updateCountdown(button);
     void button.offsetWidth;
     button.classList.add("is-counting");
 
     if (this.countdownSeconds > 1) {
-      const firstTickDelay = this.options.interval - ((this.countdownSeconds - 1) * 1000);
+      const firstTickDelay = interval - ((this.countdownSeconds - 1) * 1000);
       this.countdownTimer = globalThis.setTimeout(
         () => this.tickCountdown(),
         firstTickDelay,
@@ -457,27 +551,107 @@ class PhotoSwipeAutoplay {
    * @returns {void}
    */
   scheduleNext() {
+    this.cancelSettleFrame();
     this.clearTimers();
     this.resetIndicators();
-    if (!this.canScheduleNext()) {
-      return;
-    }
-
-    this.timer = globalThis.setTimeout(() => this.advance(), this.options.interval);
-    this.startIndicators();
+    this.reconcileScheduling();
   }
 
   /**
-   * Checks whether a new autoplay transition may be scheduled
+   * Adds or removes one independent reason without starting a timer mid-update.
+   *
+   * @param {string} reason
+   * @param {boolean} suspended
+   * @returns {void}
+   */
+  setSuspended(reason, suspended) {
+    if (suspended) {
+      this.suspendReasons.add(reason);
+    } else {
+      this.suspendReasons.delete(reason);
+    }
+  }
+
+  /**
+   * Reads current PhotoSwipe state, including immediately before navigation.
+   * isPanRunning and isShifted are typed core methods in PhotoSwipe 5.3+.
+   * No animation callbacks or private animation lists are modified.
    *
    * @returns {boolean}
    */
   canScheduleNext() {
-    if (!this.playing || this.pswp === undefined || this.pswp.isDestroying) {
+    const photoSwipe = this.pswp;
+    this.setSuspended("hidden", typeof document !== "undefined" && document.hidden);
+    if (photoSwipe === undefined) {
       return false;
     }
 
-    return typeof document === "undefined" || !document.hidden;
+    this.setSuspended("opening", !photoSwipe.opener.isOpen);
+    this.setSuspended("closing", photoSwipe.isDestroying);
+    this.setSuspended("pointer", this.options.pauseOnInteraction && this.activePointerCount > 0);
+    this.setSuspended("zoom", this.options.pauseOnInteraction && this.isCurrentSlideZoomed());
+    this.setSuspended("motion", this.options.pauseOnInteraction && (
+      photoSwipe.animations.isPanRunning() || photoSwipe.mainScroll.isShifted()
+    ));
+    return this.playing && this.suspendReasons.size === 0;
+  }
+
+  /**
+   * Owns scheduling: repeated notifications never restart an existing interval.
+   * Only a slide change or explicit start requests a restart via scheduleNext.
+   *
+   * @returns {void}
+   */
+  reconcileScheduling() {
+    const slide = this.pswp?.currSlide;
+    if (this.canScheduleNext() && slide !== undefined) {
+      if (this.timer === undefined) {
+        const interval = this.getSlideInterval(slide.data, slide.index);
+        this.timer = globalThis.setTimeout(() => this.advance(), interval);
+        this.startIndicators(interval);
+      }
+    } else {
+      this.clearTimers();
+      this.resetIndicators();
+    }
+
+    if (this.playing
+        && !this.suspendReasons.has("hidden")
+        && !this.suspendReasons.has("pointer")
+        && (this.suspendReasons.has("settling") || this.suspendReasons.has("motion"))) {
+      if (this.settleFrame === undefined) {
+        this.settleFrame = globalThis.requestAnimationFrame(() => {
+          this.settleFrame = undefined;
+          this.suspendReasons.delete("settling");
+          this.reconcileScheduling();
+        });
+      }
+    } else {
+      this.cancelSettleFrame();
+    }
+  }
+
+  /**
+   * Resolves one complete interval; invalid overrides use the global fallback.
+   * Resolver exceptions propagate before any timer or indicator is started.
+   *
+   * @param {SlideData} itemData
+   * @param {number} index
+   * @returns {number}
+   */
+  getSlideInterval(itemData, index) {
+    const interval = this.options.getInterval?.(itemData, index);
+    return typeof interval === "number" && Number.isFinite(interval) && interval > 0
+      ? interval
+      : this.options.interval;
+  }
+
+  /** @returns {void} */
+  cancelSettleFrame() {
+    if (this.settleFrame !== undefined) {
+      globalThis.cancelAnimationFrame(this.settleFrame);
+      this.settleFrame = undefined;
+    }
   }
 
   /**
@@ -488,7 +662,8 @@ class PhotoSwipeAutoplay {
   advance() {
     this.timer = undefined;
     const photoSwipe = this.pswp;
-    if (photoSwipe === undefined) {
+    if (photoSwipe === undefined || !this.canScheduleNext()) {
+      this.reconcileScheduling();
       return;
     }
 

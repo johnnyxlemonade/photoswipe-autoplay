@@ -43,3 +43,10 @@ jobs:
 
       - name: Verify generated distribution
         run: git diff --exit-code -- dist
+
+      - name: Verify minimum PhotoSwipe version
+        if: matrix.node-version == '24'
+        run: |
+          npm install --no-save photoswipe@5.3.0
+          npm run test:coverage
+          npm run test:types

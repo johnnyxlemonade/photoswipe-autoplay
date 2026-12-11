@@ -34,28 +34,33 @@
       <div class="example__heading">
         <div>
           <p class="example__number">Example 01</p>
-          <h2 id="manual-title">Manual autoplay with looping</h2>
+          <h2 id="manual-title">Per-slide autoplay intervals</h2>
         </div>
-        <p>Four photos · 5 second interval · starts from the toolbar</p>
+        <p>Four photos · 3, 5, 7 and 10 seconds · start from the toolbar and compare the progress bar and countdown</p>
       </div>
       <div
         id="manual-gallery"
         class="gallery"
         data-gallery
         data-autoplay-interval="5000"
-        aria-label="Manual looping gallery"
+        data-autoplay-countdown="true"
+        aria-label="Gallery with per-slide autoplay intervals"
       >
-        <a href="https://picsum.photos/id/1015/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+        <a href="https://picsum.photos/id/1015/1600/1000" data-pswp-width="1600" data-pswp-height="1000" data-pswp-autoplay-interval="3000">
           <img src="https://picsum.photos/id/1015/640/400" width="640" height="400" alt="Mountain valley reflected in a lake">
+          <span class="gallery__interval">3 s</span>
         </a>
-        <a href="https://picsum.photos/id/1025/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+        <a href="https://picsum.photos/id/1025/1600/1000" data-pswp-width="1600" data-pswp-height="1000" data-pswp-autoplay-interval="5000">
           <img src="https://picsum.photos/id/1025/640/400" width="640" height="400" alt="Dog wrapped in a blanket">
+          <span class="gallery__interval">5 s</span>
         </a>
-        <a href="https://picsum.photos/id/1039/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+        <a href="https://picsum.photos/id/1039/1600/1000" data-pswp-width="1600" data-pswp-height="1000" data-pswp-autoplay-interval="7000">
           <img src="https://picsum.photos/id/1039/640/400" width="640" height="400" alt="Waterfall in a green landscape">
+          <span class="gallery__interval">7 s</span>
         </a>
-        <a href="https://picsum.photos/id/1043/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+        <a href="https://picsum.photos/id/1043/1600/1000" data-pswp-width="1600" data-pswp-height="1000" data-pswp-autoplay-interval="10000">
           <img src="https://picsum.photos/id/1043/640/400" width="640" height="400" alt="Rocky landscape beneath an open sky">
+          <span class="gallery__interval">10 s</span>
         </a>
       </div>
       <details class="example-code" open>
@@ -71,9 +76,22 @@ const lightbox = new PhotoSwipeLightbox({
   pswpModule: () =&gt; import("photoswipe"),
 });
 
+// Map our own data-pswp-autoplay-interval attribute to item metadata.
+// The plugin reads neither the attribute nor this metadata automatically.
+lightbox.addFilter("domItemData", (itemData, _element, linkEl) =&gt; {
+  const slideInterval = Number(linkEl?.dataset.pswpAutoplayInterval);
+  if (Number.isFinite(slideInterval) &amp;&amp; slideInterval &gt; 0) {
+    itemData.autoplayInterval = slideInterval;
+  }
+  return itemData;
+});
+
 const autoplay = new PhotoSwipeAutoplay(lightbox, {
-  interval: 5000,
+  interval: 5000, // Fallback when no valid per-slide value is provided.
+  getInterval: (itemData) =&gt; itemData.autoplayInterval,
   loop: true,
+  progressBar: true,
+  countdown: true,
 });
 
 lightbox.init();</code></pre>
@@ -132,9 +150,9 @@ lightbox.init();</code></pre>
       <div class="example__heading">
         <div>
           <p class="example__number">Example 03</p>
-          <h2 id="finite-title">Localized autoplay labels without looping</h2>
+          <h2 id="finite-title">Localized autoplay with rewind</h2>
         </div>
-        <p>Three photos · Czech play and pause labels · rewinds to the first photo</p>
+        <p>Czech play and pause labels · autoplay rewinds and stops on the first photo; manual navigation still loops</p>
       </div>
       <div
         id="localized-gallery"
@@ -145,7 +163,7 @@ lightbox.init();</code></pre>
         data-autoplay-end-action="rewind"
         data-autoplay-play-title="Spustit automatické procházení fotografií"
         data-autoplay-pause-title="Pozastavit automatické procházení fotografií"
-        aria-label="Non-looping gallery"
+        aria-label="Gallery with localized autoplay and rewind"
       >
         <a href="https://picsum.photos/id/1020/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
           <img loading="lazy" src="https://picsum.photos/id/1020/640/400" width="640" height="400" alt="Bear standing near a forest edge">
@@ -188,7 +206,7 @@ lightbox.init();</code></pre>
           <p class="example__number">Example 04</p>
           <h2 id="close-title">Automatic autoplay and close</h2>
         </div>
-        <p>Three photos · countdown becomes pause on hover · closes after the final interval</p>
+        <p>Three high-resolution photos · autoplay closes the gallery after the final interval; manual navigation still loops</p>
       </div>
       <div
         id="close-gallery"
@@ -202,13 +220,13 @@ lightbox.init();</code></pre>
         data-autoplay-countdown="true"
         aria-label="Gallery that closes after autoplay"
       >
-        <a href="https://picsum.photos/id/1035/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+        <a href="https://picsum.photos/id/1035/5000/3334" data-pswp-width="5000" data-pswp-height="3334">
           <img loading="lazy" src="https://picsum.photos/id/1035/640/400" width="640" height="400" alt="Water flowing over rocks">
         </a>
-        <a href="https://picsum.photos/id/1036/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+        <a href="https://picsum.photos/id/1036/4608/3072" data-pswp-width="4608" data-pswp-height="3072">
           <img loading="lazy" src="https://picsum.photos/id/1036/640/400" width="640" height="400" alt="Snowy mountain ridge">
         </a>
-        <a href="https://picsum.photos/id/1040/1600/1000" data-pswp-width="1600" data-pswp-height="1000">
+        <a href="https://picsum.photos/id/1040/4496/3000" data-pswp-width="4496" data-pswp-height="3000">
           <img loading="lazy" src="https://picsum.photos/id/1040/640/400" width="640" height="400" alt="Old stone building in the countryside">
         </a>
       </div>
